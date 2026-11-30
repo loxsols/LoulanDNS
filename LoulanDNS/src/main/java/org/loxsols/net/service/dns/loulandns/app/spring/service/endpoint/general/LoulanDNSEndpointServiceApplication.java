@@ -89,9 +89,9 @@ public class LoulanDNSEndpointServiceApplication implements CommandLineRunner
     }
 
     
-    private IDNSServiceEndpointInstance getDNSServiceEndpointInstanceByDNSServiceInstance(String serviceUserName, String serviceInstanceName, String endpointInstanceName ) throws DNSServiceCommonException
+    private IDNSServiceEndpointInstance getDNSServiceEndpointInstanceByUser(String userName, String endpointInstanceName ) throws DNSServiceCommonException
     {
-        IDNSServiceEndpointInstance instance = dnsServiceEndpointInstanceFactory.getOrCreateDNSServiceEndpointInstance(serviceUserName, serviceInstanceName, endpointInstanceName);
+        IDNSServiceEndpointInstance instance = dnsServiceEndpointInstanceFactory.getOrCreateDNSServiceEndpointInstance(userName, endpointInstanceName);
         return instance;
     }
 
@@ -145,12 +145,11 @@ public class LoulanDNSEndpointServiceApplication implements CommandLineRunner
         if ( parser.isSystemTypeDatabase() )
         {
             // ロード対象のシステムタイプにデータベースが選択された.
-            // -load database -su <ServiceUserName> -sn <ServiceInstanceName> -en <EndpointInstanceName> 
-            String serviceUserName = parser.getServiceUserName();
-            String serviceInstanceName = parser.getServiceInstanceName();
+            // -load database -eu <EndpointUserName> -en <EndpointInstanceName> 
+            String endpointUserName = parser.getEndpointUserName();
             String endpointInstanceName = parser.getEndpointInstanceName();
 
-            endpointInstance = getDNSServiceEndpointInstanceByDNSServiceInstance( serviceUserName, serviceInstanceName, endpointInstanceName );
+            endpointInstance = getDNSServiceEndpointInstanceByUser( endpointUserName, endpointInstanceName );
         }
         else if ( parser.isSystemTypeTemporary() )
         {

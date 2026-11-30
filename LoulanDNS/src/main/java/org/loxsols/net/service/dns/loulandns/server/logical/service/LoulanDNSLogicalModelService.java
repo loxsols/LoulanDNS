@@ -236,34 +236,42 @@ public class LoulanDNSLogicalModelService
         return null;
     }
 
+    
 
     /**
-     * ユーザー名とサービスインスタンス名、エンドポイントインスタンス名をもとに、エンドポイント情報を返す.
+     * ユーザー名と、エンドポイントインスタンス名をもとに、エンドポイント情報を返す.
      * 
      * @param userName
      * @param endpointInstanceName
      * @return
      * @throws LoulanDNSSystemServiceException
      */
-    public DNSServiceEndpointInstanceInfo getDNSServiceEndpointInstanceInfo(String userName, String serviceInstanceName, String endpointInstanceName) throws LoulanDNSSystemServiceException
+    public DNSServiceEndpointInstanceInfo getDNSServiceEndpointInstanceInfo(String userName, String endpointInstanceName) throws LoulanDNSSystemServiceException
     {
-        DNSServiceInstanceInfo serviceInfo = getDNSServiceInstanceInfo(userName, serviceInstanceName);
-        if ( serviceInfo == null )
+
+        UserInfo userInfo = getUserInfo(userName);
+        if ( userInfo == null )
         {
             return null;
         }
 
-        List<DNSServiceEndpointInstanceInfo>  endpointInfoList = serviceInfo.getDNSServiceEndpointInstanceInfoList();
-        for( DNSServiceEndpointInstanceInfo endpointInfo :  endpointInfoList )
+        for( DNSServiceInstanceInfo serviceInfo :  userInfo.getDNSServiceInstanceInfoList() )
         {
-            if ( endpointInfo.getDNSServiceEndpointInstanceName().equals(endpointInstanceName) )
+            List<DNSServiceEndpointInstanceInfo>  endpointInfoList = serviceInfo.getDNSServiceEndpointInstanceInfoList();
+            for( DNSServiceEndpointInstanceInfo endpointInfo :  endpointInfoList )
             {
-                return endpointInfo;
+            
+                if ( endpointInfo.getDNSServiceEndpointInstanceName().equals(endpointInstanceName) )
+                {
+                    return endpointInfo;
+                }
             }
         }
 
         return null;
     }
+
+
 
 
     /**

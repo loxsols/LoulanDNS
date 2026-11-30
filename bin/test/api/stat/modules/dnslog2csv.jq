@@ -59,5 +59,6 @@ select(
   ),
   $propertyValues["stat.dns.service.process.start.time"],
   $propertyValues["stat.dns.service.process.end.time"],
-  $propertyValues["stat.dns.service.process.time.msec"]
+  $propertyValues["stat.dns.service.process.time.msec"],
+  $propertyValues["stat.dns.service.process.track-number"]
 ] | @csv

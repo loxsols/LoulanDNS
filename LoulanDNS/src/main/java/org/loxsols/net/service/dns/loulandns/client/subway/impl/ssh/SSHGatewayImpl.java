@@ -43,6 +43,7 @@ import org.loxsols.net.service.dns.loulandns.client.subway.*;
 import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayCommonException;
 import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayConstants;
 import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayUtils;
+import org.loxsols.net.service.dns.loulandns.client.subway.common.exception.DNSResponseErrorException;
 import org.loxsols.net.service.dns.loulandns.client.subway.impl.ssh.module.SSHSessionInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -515,28 +516,62 @@ public class SSHGatewayImpl implements IDNSSubwayGateway
             }
 
 
+            // DNSレスポンスのチェック処理
             try
             {
-                    if ( responseMessage == null )
-                    {
-                        String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The Resolver returuned null. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s", remoteHost, subResolverMode, subResolverInstance.toString() );
-                        DNSSubwayCommonException exception = new DNSSubwayCommonException(msg);
-                        throw exception; 
-                    }
 
-                    if ( responseMessage.getDNSHeaderSection().getANCOUNT() == 0 || responseMessage.getDNSAnswerSection().getDNSRRCount() == 0 )
-                    {
-                        String debugString = protocolUtils.toDNSDebugMessage( responseMessage.getDNSMessageBytes() );
-                        LoulanDNSDebugUtils.printDebug(getClass(), "open() : DNSResponse", debugString );
+                if ( responseMessage == null )
+                {
+                    // DNSレスポンスメッセージが返ってきていない.
+                    //  -> 例外をスローする.
+                    String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The Resolver returuned null. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s", remoteHost, subResolverMode, subResolverInstance.toString() );
+                    DNSSubwayCommonException exception = new DNSSubwayCommonException(msg);
+                    throw exception; 
+                }
 
-                        String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The DNS Repsonse has NO ANCOUNT. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s, DNSResponse=%s", remoteHost, subResolverMode, subResolverInstance.toString(), debugString );
-                        DNSSubwayCommonException exception = new DNSSubwayCommonException(msg);
+                long rCode = responseMessage.getDNSHeaderSection().getRCode();
+                if ( rCode != DNSProtocolConstants.DNS_RCODE_NOERROR )
+                {
+                    // DNSレスポンスコードが異常(NOERRORでない)の場合は、例外をスローする.
+                    String debugString = protocolUtils.toDNSDebugMessage( responseMessage.getDNSMessageBytes() );
+                    LoulanDNSDebugUtils.printDebug(getClass(), "open() : DNSResponse", debugString );
 
-                        // For DEBUG
-                        exception.printStackTrace();
+                    String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The DNS Repsonse Code is NOT NOERROR. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s, DNSResponseCode=%s DNSResponse=%s", remoteHost, subResolverMode, subResolverInstance.toString(), responseMessage.getDNSHeaderSection().getRCodeString(), debugString );
+                    
+                    // 2026/11/13 : DNSレスポンスコードがNOERROR以外の場合は、DNSResponseErrorExceptionをスローするように修正.
+                    DNSResponseErrorException exception = new DNSResponseErrorException(msg, responseMessage);
+                    throw exception;
+                }
 
-                        throw exception; 
-                    }
+
+                if ( responseMessage.getDNSHeaderSection().getANCOUNT() == 0 || responseMessage.getDNSAnswerSection().getDNSRRCount() == 0 )
+                {
+                    // DNSレスポンスコードが正常なのに、DNSレスポンスメッセージの回答セクションが空.
+                    // 　-> 例外をスローする.
+
+                    String debugString = protocolUtils.toDNSDebugMessage( responseMessage.getDNSMessageBytes() );
+                    LoulanDNSDebugUtils.printDebug(getClass(), "open() : DNSResponse", debugString );
+
+                    String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The DNS Repsonse has NO ANCOUNT. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s, DNSResponseCode=%s, DNSResponse=%s", remoteHost, subResolverMode, subResolverInstance.toString(), responseMessage.getDNSHeaderSection().getRCodeString(), debugString );
+                    DNSSubwayCommonException exception = new DNSSubwayCommonException(msg);
+                
+                    // For DEBUG
+                    // DNSレスポンスコードが正常なのに、DNSレスポンスメッセージの回答セクションが空なのはかなり異常なので例外を標準出力する.
+                    exception.printStackTrace();
+
+                    throw exception; 
+                }
+
+            }
+            catch(DNSServiceCommonException cause)
+            {
+                String msg = String.format("Failed to open SSH Gateway, caused by failed to resolve RemoteHostAddress by SubResolver on local. The DNS Repsonse has NO ANCOUNT. RemoteHost=%s, SubResolverMode=%s, SubResolverInstance=%s, DNSResponse=%s", remoteHost, subResolverMode, subResolverInstance.toString(), responseMessage.toString() );
+                DNSSubwayCommonException exception = new DNSSubwayCommonException(msg, cause);
+                throw exception; 
+            }
+
+            try
+            {
 
 
                     InetAddress inetAddress = null;

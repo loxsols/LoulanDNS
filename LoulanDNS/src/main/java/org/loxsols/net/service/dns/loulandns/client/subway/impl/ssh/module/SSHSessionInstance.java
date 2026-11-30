@@ -256,7 +256,7 @@ public class SSHSessionInstance
 
             getSSHSession().startLocalPortForwarding(localAddress, remoteAddress);
         }
-        catch(IOException cause)
+        catch(IOException | IllegalStateException cause)
         {
             String msg = String.format("Failed to start SSH Local port forwarding. SSHSessionInstance=%s, LocalAddress=%s, RemoteAddress=%s", this.getSSHSesssionInfoString(), localSocketAddress.toString(), remoteSocketAddress.toString() );
             DNSSubwayCommonException exception = new DNSSubwayCommonException(msg, cause);

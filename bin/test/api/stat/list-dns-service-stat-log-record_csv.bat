@@ -76,7 +76,7 @@ set MAX_SIZE=%8
 
 
 REM ヘッダー行を出力
-echo loggingDateTime, userName, dnsserviceInstanceName, qname, qtype, qclass, query-id, dns-response, start-time, end-time, process-time-msec 
+echo loggingDateTime, userName, dnsserviceInstanceName, qname, qtype, qclass, query-id, dns-response, start-time, end-time, process-time-msec, track-number  
 
 
 call %CMD_DIR%\list-dns-service-stat-log-record_json.bat %* | %JQ_CMD% -r -f %JQ_SCRIPT%

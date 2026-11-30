@@ -40,7 +40,24 @@ public interface ILoulanDNSStatLogService
      */
     public List<ILoulanDNSServiceStatLogRecord> getDNSServiceStatLogRecords(String userName, String dnsServiceInstanceName, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize) throws LoulanDNSSystemServiceException;
 
-    
+
+    /**
+     * DNSサービスインスタンス層における名前解決処理の統計情報のうち、指定したQNameに紐づくレコードのみを取得する.
+     * 
+     * @param userName
+     * @param dnsServiceInstanceName
+     * @param qName
+     * @param fromDateTime
+     * @param untilDateTime
+     * @param maxSize
+     * @return
+     * @throws LoulanDNSSystemServiceException
+     */
+    public List<ILoulanDNSServiceStatLogRecord> getDNSServiceStatLogRecrodsByQName(String userName, String dnsServiceInstanceName, String qName, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize) throws LoulanDNSSystemServiceException;
+
+
+
+
 }
 
 

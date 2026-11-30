@@ -121,7 +121,7 @@ public class LoulanDNSStatDNSWebAPIService
      * @throws DNSServiceCommonException
      */
     @GetMapping(value = "/list/dns-service-stat-log-record", produces = "application/x-ndjson")
-    public ResponseBodyEmitter listDNSServiceStatLogRecord(@RequestParam(name = "UserName", required = true) String userName, @RequestParam(name="DNSServiceInstanceName", required=true) String dnsServiceInstanceName, @RequestParam(name = "FromDateTime", required = false) String fromDateTime, @RequestParam(name = "UntilDateTime", required = false) String untilDateTime, @RequestParam(name = "MaxSize", required = false)String maxSizeValue) throws DNSServiceCommonException
+    public ResponseBodyEmitter listDNSServiceStatLogRecord(@RequestParam(name = "UserName", required = true) String userName, @RequestParam(name="DNSServiceInstanceName", required=true) String dnsServiceInstanceName, @RequestParam(name = "QName", required = false) String qName,  @RequestParam(name = "FromDateTime", required = false) String fromDateTime, @RequestParam(name = "UntilDateTime", required = false) String untilDateTime, @RequestParam(name = "MaxSize", required = false)String maxSizeValue) throws DNSServiceCommonException
     {
         // 下限日時が未指定の場合は、本システムにおける最小表現日時を指定する.
         ZonedDateTime from = LoulanDNSUtils.getSystemMinimumZonedDateTime();
@@ -146,7 +146,7 @@ public class LoulanDNSStatDNSWebAPIService
 
         ILoulanDNSStatLogService dnsStatLogService = getLoulanDNSStatLogService(userName, dnsServiceInstanceName);
 
-        List<ILoulanDNSServiceStatLogRecord> list = dnsStatLogService.getDNSServiceStatLogRecords(userName, dnsServiceInstanceName, from, until, maxSize);
+        List<ILoulanDNSServiceStatLogRecord> list = dnsStatLogService.getDNSServiceStatLogRecrodsByQName(userName, dnsServiceInstanceName, qName, from, until, maxSize);
 
 
         // NDJSON形式(各レコードを個別のJSONレコードとして改行処理した形式)で返すためのおまじない.

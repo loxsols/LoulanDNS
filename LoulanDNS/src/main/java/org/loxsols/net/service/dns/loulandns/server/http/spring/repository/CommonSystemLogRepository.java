@@ -53,6 +53,21 @@ public interface CommonSystemLogRepository extends JpaRepository<CommonSystemLog
     List<CommonSystemLog> findByCommonSystemLogTagAndProperty(String commonSystemLogTag, String propertyKey, String propertyValue);
 
 
+    /**
+     * JPQLのJOIN ON句を利用して、CommonSystemLogテーブルのタグ値と、CommonSystemLogPropertiesテーブルのプロパティ情報が一致するレコードを取得する.
+     * 
+     * 
+     * @param commonSystemLogTag
+     * @param fromDateTime
+     * @param untilDateTime
+     * @param pageable
+     * @return
+     */
+    @Query("select p, o from CommonSystemLog p inner join CommonSystemLogProperties o ON p.commonSystemLogID = o.commonSystemLogID where p.commonSystemLogTag LIKE CONCAT(:commonSystemLogTag, '%') AND o.commonSystemLogPropertyKey LIKE CONCAT(:propertyKey, '%') AND o.commonSystemLogPropertyValue LIKE CONCAT(:propertyValue, '%') AND p.commonSystemLogOccurDate > :fromDateTime AND p.commonSystemLogOccurDate < :untilDateTime order by p.commonSystemLogOccurDate asc")
+    List<CommonSystemLog> findByCommonSystemLogTagAndPropertyAndFromDateTimeAndUntilDateTime(String commonSystemLogTag, String propertyKey, String propertyValue, String fromDateTime, String untilDateTime, Pageable pageable);
+
+
+
 }
 
 

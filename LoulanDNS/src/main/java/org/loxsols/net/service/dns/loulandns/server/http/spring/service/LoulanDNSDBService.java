@@ -20,6 +20,7 @@ import org.loxsols.net.service.dns.loulandns.server.http.spring.repository.*;
 import org.loxsols.net.service.dns.loulandns.server.logical.model.DNSResolverInstanceInfo;
 import org.loxsols.net.service.dns.loulandns.server.logical.model.DNSServiceInstancePropertyInfo;
 import org.loxsols.net.service.dns.loulandns.server.common.constants.LoulanDNSConstants;
+import org.loxsols.net.service.dns.loulandns.server.common.constants.LoulanDNSSystemServiceConstants;
 import org.loxsols.net.service.dns.loulandns.server.common.LoulanDNSSystemServiceException;
 
 import org.loxsols.net.service.dns.loulandns.server.common.util.LoulanDNSUtils;
@@ -1511,6 +1512,33 @@ public class LoulanDNSDBService
     }
 
 
+
+    /**
+     * 共通ログ情報(COMMON_SYSTEM_LOGテーブル)から、指定したタグ値と、指定したプロパティ情報を持つレコードを取得する.
+     * 
+     * @param commonSystemLogTag
+     * @param propertyKey
+     * @param propertyValue
+     * @param fromDateTime
+     * @param untilDateTime
+     * @param maxSize
+     * @return
+     * @throws LoulanDNSSystemServiceException
+     */
+    @Transactional(readOnly = true)
+    public List<CommonSystemLog> getCommonSystemLogListByTagAndProperty(String commonSystemLogTag, String propertyKey, String propertyValue, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize) throws LoulanDNSSystemServiceException
+    {
+
+        String fromDateTimeString = LoulanDNSUtils.toDateTimeString(fromDateTime);
+        String untilDateTimeString = LoulanDNSUtils.toDateTimeString(untilDateTime);
+
+        List<CommonSystemLog> commonSystemLogList = 
+            commonSystemLogRepository.findByCommonSystemLogTagAndPropertyAndFromDateTimeAndUntilDateTime(commonSystemLogTag, propertyKey, propertyValue, fromDateTimeString, untilDateTimeString, PageRequest.of(0, maxSize) );
+            
+        return commonSystemLogList;
+    }
+
+
     @Transactional(readOnly = true)
     public CommonSystemLogProperties getCommonSystemLogPropertiesByID(long commonSystemLogPropertyID) throws LoulanDNSSystemServiceException
     {
@@ -1534,15 +1562,34 @@ public class LoulanDNSDBService
 
 
 
+
     /**
      * 共通ログのプロパティ情報(COMMON_SYSTEM_LOG_PROPERTIESテーブル)から、親レコードである共通ログ情報(COMMON_SYSTEM_LOGテーブル)のID値のリストからIN句で一致したレコードを返す.
      * 結果は、Mapに共通ログ情報(COMMON_SYSTEM_LOGテーブル)のID値をキーとして格納して返す.
      * 
+     * 2026/11/10 修正 : Repository関数でIN句を使用する都合上、最大処理件数(MySQLの場合は1000件)に応じて処理を分割する仕組みを実装する.
+     * 
      */
-    @Transactional(readOnly = true)
     public Map<Long, List<CommonSystemLogProperties> > getCommonSystemLogPropertiesByCommonSystemLogIDList(List<Long> commonSystemLogIDList) throws LoulanDNSSystemServiceException
     {
+
         Map<Long, List<CommonSystemLogProperties> > propertiesMap = new HashMap<Long, List<CommonSystemLogProperties> >();
+
+        if ( commonSystemLogIDList.size() >  LoulanDNSSystemServiceConstants.CONST_MAX_DB_IN_CLAUSE_SIZE )
+        {
+            // 指定されたリストの要素数がSQLのIN句に指定できる最大値を超えているため、リストを分割して処理する.
+            List<Long> commonSystemLogIDSubList1 = commonSystemLogIDList.subList(0, LoulanDNSSystemServiceConstants.CONST_MAX_DB_IN_CLAUSE_SIZE);
+            List<Long> commonSystemLogIDSubList2 = commonSystemLogIDList.subList(LoulanDNSSystemServiceConstants.CONST_MAX_DB_IN_CLAUSE_SIZE, commonSystemLogIDList.size() - LoulanDNSSystemServiceConstants.CONST_MAX_DB_IN_CLAUSE_SIZE );
+            
+            Map<Long, List<CommonSystemLogProperties> > propertiesMap1 = getCommonSystemLogPropertiesByCommonSystemLogIDList(commonSystemLogIDSubList1);
+            Map<Long, List<CommonSystemLogProperties> > propertiesMap2 = getCommonSystemLogPropertiesByCommonSystemLogIDList(commonSystemLogIDSubList2);
+
+            propertiesMap.putAll(propertiesMap1);
+            propertiesMap.putAll(propertiesMap2);
+            
+            return propertiesMap;
+        }
+        
         List<CommonSystemLogProperties> propertiesList = commonSystemLogPropertiesRepository.findByCommonSystemLogIDList(commonSystemLogIDList);
 
         for( var prop : propertiesList )
@@ -1559,6 +1606,7 @@ public class LoulanDNSDBService
         
         return propertiesMap;
     }
+
 
     
     /**

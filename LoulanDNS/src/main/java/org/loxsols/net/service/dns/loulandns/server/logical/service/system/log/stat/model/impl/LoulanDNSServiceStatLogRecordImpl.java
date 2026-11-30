@@ -5,6 +5,7 @@ import static org.mockito.Mockito.doAnswer;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 import java.util.ArrayList;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -54,13 +55,18 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
     // DNSレスポンス中のRRのインデックス番号(独自実装) : 回答セクション中のRRの格納順位を0-Nで表現する.
     public static final String CONST_PROP_KEY_DNS_RESPONSE_MESSAGE_RR_INDEX = "dns.message.response.rr-index";
 
-    // DNS統計情報として、処理開始時刻を設定する.
+
+    // DNS統計情報として、本サービス処理のトラックナンバーを設定する.
+    public static final String CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_TRACK_NUMBER = "stat.dns.service.process.track-number";
+
+
+    // DNS統計情報として、本サービス処理の処理開始時刻を設定する.
     public static final String CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_START_TIME = "stat.dns.service.process.start.time";
     
-    // DNS統計情報として、処理終了時刻を設定する.
+    // DNS統計情報として、本サービス処理の処理終了時刻を設定する.
     public static final String CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_END_TIME = "stat.dns.service.process.end.time";
 
-    // DNS統計情報として、処理に要した時間(ms単位)を設定する.
+    // DNS統計情報として、本サービス処理に要した時間(ms単位)を設定する.
     public static final String CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_TIME_MSEC = "stat.dns.service.process.time.msec";
 
 
@@ -137,6 +143,7 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
      */
     protected void init(String userName, String dnsServiceInstanceName, IDNSQuestionMessage questionMessage, IDNSResponseMessage responseMessage, String[] options, ZonedDateTime loggingDateTime) throws LoulanDNSSystemServiceException
     {
+        setTrackNumber( UUID.randomUUID() );
 
         setTag(userName, dnsServiceInstanceName);
         setLogRecordValue(responseMessage);
@@ -163,6 +170,8 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
     protected void init(String userName, String dnsServiceInstanceName, IDNSQuestionMessage questionMessage, IDNSResponseMessage responseMessage, String[] options, ZonedDateTime loggingDateTime, ZonedDateTime startDateTime, ZonedDateTime endDateTime) throws LoulanDNSSystemServiceException
     {
 
+        setTrackNumber( UUID.randomUUID() );
+
         setTag(userName, dnsServiceInstanceName);
         setLogRecordValue(responseMessage);
 
@@ -180,7 +189,7 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
 
         setProcessTime(startDateTime, endDateTime);
 
-
+    
         // 現在時刻をcreateDateとupdateDateに設定.
         String currentDate = loulanDNSUtils.getCurrentDateTimeString();
         setCreateDate(currentDate);
@@ -416,8 +425,16 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
             // - RCLASS
 
 
+            // 2026/11/13 追加 : 回答セクションが0個のDNSレスポンスもDBに記録できるようにする.
+            int rrSize = 0;
+            if ( responseMessage.getDNSAnswerSection() != null )
+            {
+                rrSize = responseMessage.getDNSAnswerSection().getDNSRRCount();
+            }
+
+
             // DBのユニークキー制約がkeyに係っているから、"プロパティキー:rrIndex"で格納する.
-            for( int rrIndex=0; rrIndex < responseMessage.getDNSAnswerSection().getDNSRRCount(); rrIndex++ )
+            for( int rrIndex=0; rrIndex < rrSize; rrIndex++ )
             {
                 // RRインデックス値を設定
                 // DNSレスポンス中のRRのインデックス番号(独自実装) : 回答セクション中のRRの格納順位を0-Nで表現する.
@@ -569,7 +586,7 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
 
 
     /**
-     * 本統計情報の対象処理に要した時間をを設定する.
+     * 本統計情報の対象処理に要した時間を設定する.
      * 
      * @param startDateTime
      * @param endDateTime
@@ -581,6 +598,30 @@ public class LoulanDNSServiceStatLogRecordImpl extends CommonSystemLogInfo imple
         long processMSec = ChronoUnit.MILLIS.between(startDateTime, endDateTime);
 
         setProperty(CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_TIME_MSEC, Long.toString(processMSec));
+    }
+
+
+    /**
+     * 本統計処理情報のトラックナンバーを設定する.
+     * 
+     * @param trackNumber
+     * @throws LoulanDNSSystemServiceException
+     */
+    public void setTrackNumber(UUID trackNumber) throws LoulanDNSSystemServiceException
+    {
+        setProperty( CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_TRACK_NUMBER, trackNumber.toString() );
+    }
+
+    public UUID getTrackNumber() throws LoulanDNSSystemServiceException
+    {
+        String uuidString = getProperty(CONST_PROP_KEY_STAT_DNS_SERVICE_PROCESS_TRACK_NUMBER);
+        if ( uuidString == null )
+        {
+            return null;
+        }
+
+        UUID trackNumber = UUID.fromString(uuidString);
+        return trackNumber;
     }
 
 

@@ -18,6 +18,7 @@ import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayCommo
 import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayConstants;
 import org.loxsols.net.service.dns.loulandns.client.subway.common.DNSSubwayUtils;
 import org.loxsols.net.service.dns.loulandns.client.subway.common.IDNSSubwayGatewayDescriptor;
+import org.loxsols.net.service.dns.loulandns.client.subway.common.exception.DNSResponseErrorException;
 import org.loxsols.net.service.dns.loulandns.client.subway.factory.IDNSSubwayGatewayFactory;
 import org.loxsols.net.service.dns.loulandns.client.subway.factory.IDNSSubwayGatewayInstancePoolFactory;
 import org.loxsols.net.service.dns.loulandns.client.subway.factory.impl.DNSSubwayGatewayInstancePoolFactoryImpl;
@@ -564,7 +565,15 @@ public class SimpleDNSSubwayResolverImpl extends DNSLookupClientBaseImpl impleme
 
         if ( isDNSSubwayDomain(dname) )
         {
-            responseMessage = resolveDNSSubwayGateway(questionMessage);
+            try
+            {
+                responseMessage = resolveDNSSubwayGateway(questionMessage);
+            }
+            catch(DNSResponseErrorException cause)
+            {
+                // 2026/11/13 追加 : サブリゾルバの呼び出し結果のRCODEがNOERROR以外の場合は、サブリゾルバのDNSレスポンスをそのまま上位層に返す.
+                responseMessage = cause.getDNSResponseMessage();
+            }
         }
         else
         {

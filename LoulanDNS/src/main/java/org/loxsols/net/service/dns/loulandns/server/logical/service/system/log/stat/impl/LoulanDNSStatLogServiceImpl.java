@@ -13,11 +13,13 @@ import org.loxsols.net.service.dns.loulandns.server.logical.service.system.log.s
 import org.loxsols.net.service.dns.loulandns.server.logical.service.system.log.stat.model.impl.LoulanDNSServiceStatLogRecordImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.loxsols.net.service.dns.loulandns.server.logical.service.system.log.stat.ILoulanDNSStatLogService;
+import org.springframework.scheduling.annotation.Async;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -94,7 +96,7 @@ public class LoulanDNSStatLogServiceImpl implements  ILoulanDNSStatLogService
         ZonedDateTime loggingDateTime = loulanDNSUtils.getCurrentZonedDateTime();
         ILoulanDNSServiceStatLogRecord statLogRecord = new LoulanDNSServiceStatLogRecordImpl(userName, dnsServiceInstanceName, dnsQuestionMessage, dnsResponseMessage, options, loggingDateTime);
         
-        logicalDBService.saveCommonSystemLogInfo( (CommonSystemLogInfo)statLogRecord);
+        saveStatLogRecord(statLogRecord);
     }
 
 
@@ -113,10 +115,37 @@ public class LoulanDNSStatLogServiceImpl implements  ILoulanDNSStatLogService
     {
         ZonedDateTime loggingDateTime = loulanDNSUtils.getCurrentZonedDateTime();
         ILoulanDNSServiceStatLogRecord statLogRecord = new LoulanDNSServiceStatLogRecordImpl(userName, dnsServiceInstanceName, dnsQuestionMessage, dnsResponseMessage, options, loggingDateTime, startDateTime, endDateTime);
-        
-        logicalDBService.saveCommonSystemLogInfo( (CommonSystemLogInfo)statLogRecord);
+
+        saveStatLogRecord(statLogRecord);
     }
 
+
+
+    /**
+     * DBに統計ログを出力する.
+     * なお、非同期処理で実行することにして、呼び出し元には直ちに復帰する.
+     * 
+     * @param statLogRecord
+     * @throws LoulanDNSSystemServiceException
+     */
+    protected  void saveStatLogRecord(ILoulanDNSServiceStatLogRecord statLogRecord) throws LoulanDNSSystemServiceException
+    {
+        // logicalDBService.saveCommonSystemLogInfo( (CommonSystemLogInfo)statLogRecord);
+
+        CompletableFuture.runAsync(() -> {
+            try
+            {
+                logicalDBService.saveCommonSystemLogInfo( (CommonSystemLogInfo)statLogRecord);
+            }
+            catch(LoulanDNSSystemServiceException exception)
+            {
+                // TODO :　非同期呼び出し中に生じた例外を処理する方法を考える必要がある.
+                // とりあえず、標準出力する.
+                exception.printStackTrace();
+            }
+        });
+
+    }
 
 
     /**
@@ -132,12 +161,49 @@ public class LoulanDNSStatLogServiceImpl implements  ILoulanDNSStatLogService
     public List<ILoulanDNSServiceStatLogRecord> getDNSServiceStatLogRecords(String userName, String dnsServiceInstanceName, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize ) throws LoulanDNSSystemServiceException
     {
 
+        // qNameをnullとしてDBから読み出す.
+        String qName = null;
+        List<ILoulanDNSServiceStatLogRecord> statLogRecordList = getDNSServiceStatLogRecrodsByQName(userName, dnsServiceInstanceName, qName, fromDateTime, untilDateTime, maxSize);
+
+        return statLogRecordList;
+    }
+
+
+    /**
+     * DNSサービスインスタンス層における名前解決処理の統計情報のうち、指定したQNameに紐づくレコードのみを取得する.
+     * 
+     * @param userName
+     * @param dnsServiceInstanceName
+     * @param qName
+     * @param fromDateTime
+     * @param untilDateTime
+     * @param maxSize
+     * @return
+     * @throws LoulanDNSSystemServiceException
+     */
+    public List<ILoulanDNSServiceStatLogRecord> getDNSServiceStatLogRecrodsByQName(String userName, String dnsServiceInstanceName, String qName, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize) throws LoulanDNSSystemServiceException
+    {
+
+
         // [性能測定用]
         long startTime = System.currentTimeMillis();
 
 
         String tag = LoulanDNSServiceStatLogRecordImpl.buildTagString(userName, dnsServiceInstanceName);
-        List<CommonSystemLogInfo> list = logicalDBService.getCommonSystemLogInfoListByTag(tag, fromDateTime, untilDateTime, maxSize);
+
+        List<CommonSystemLogInfo> list;
+
+        if ( qName != null && qName.isEmpty() == false )
+        {
+            // qNameが指定されている場合は、プロパティ値でそれを指定してDBから取得する.
+            list = logicalDBService.getCommonSystemLogInfoListByTagAndProperty(tag, LoulanDNSServiceStatLogRecordImpl.CONST_PROP_KEY_DNS_QUESTION_MESSAGE_QNAME, qName, fromDateTime, untilDateTime, maxSize);
+        }
+        else
+        {
+            // qNameが指定されていない場合(nullの場合)、DBから該当期間のレコードをすべて取得する.
+            list = logicalDBService.getCommonSystemLogInfoListByTag(tag, fromDateTime, untilDateTime, maxSize);
+        }
+
 
         List<ILoulanDNSServiceStatLogRecord> statLogRecordList = new ArrayList<ILoulanDNSServiceStatLogRecord>();
         for(CommonSystemLogInfo logInfo : list)
@@ -151,7 +217,11 @@ public class LoulanDNSStatLogServiceImpl implements  ILoulanDNSStatLogService
         System.out.println( String.format("LoulanDNSStatLogServiceImpl.getDNSServiceStatLogRecords() : spend time(msec) : %d", (endTime - startTime)) );
 
         return statLogRecordList;
+
+        
     }
+
+
 
     
 }

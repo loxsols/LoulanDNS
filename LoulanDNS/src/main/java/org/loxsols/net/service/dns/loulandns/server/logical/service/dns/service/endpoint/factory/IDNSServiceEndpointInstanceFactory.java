@@ -34,12 +34,11 @@ public interface IDNSServiceEndpointInstanceFactory
      * オブジェクトが実体化されていない場合は新規に作成する.
      * 
      * @param userName
-     * @param serviceInstanceName
      * @param endpointInstanceName
      * @return
      * @throws DNSServiceCommonException
      */
-    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String serviceInstanceName, String endpointInstanceName) throws DNSServiceCommonException;
+    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String endpointInstanceName) throws DNSServiceCommonException;
 
 
 

@@ -24,10 +24,10 @@ public class LoulanDNSEndpointServiceApplicationCommandLineParser
     @Option(name = "-load", metaVar = "SystemType", required = true,  usage = "Load target system")
     public String systemType;
 
-    @Option(name = "-su", metaVar = "ServiceUserName", required = true,  usage = "Service User Name")
+    @Option(name = "-su", metaVar = "ServiceUserName", required = false,  usage = "Service User Name")
     public String serviceUserName;
 
-    @Option(name = "-sn", metaVar = "ServiceInstanceName", required = true,  usage = "Service Instance Name")
+    @Option(name = "-sn", metaVar = "ServiceInstanceName", required = false,  usage = "Service Instance Name")
     public String serviceInstanceName;
 
     @Option(name = "-st", metaVar = "ServiceInstanceType", required = false,  usage = "Service Instance Type")
@@ -65,8 +65,8 @@ public class LoulanDNSEndpointServiceApplicationCommandLineParser
         String msg = "";
         
         msg += "Usage : \n";
-        msg += String.format("-load database  -su <ServiceUserName> -sn <ServiceInstanceName> -en <EndpointInstanceName> \n");
-        msg += String.format("-load temporary -su <ServiceUserName> -sn <ServiceInstanceName> -st <ServiceInstanceType> [-sargs <key1=value1;>...] -en <EndpointInstanceName> -et <EndpointType> [-eargs <key1=value1;...>] -rt <ResolverType>  [-rargs <key1=value1;...>] \n");
+        msg += String.format("-load database  -eu <EndpointUserName> -en <EndpointInstanceName> [-su <ServiceUserName>] [-sn <ServiceInstanceName>]  \n");
+        msg += String.format("-load temporary -eu <EndpointUserName> -en <EndpointInstanceName> [-su <ServiceUserName>] [-sn <ServiceInstanceName>] -st <ServiceInstanceType> [-sargs <key1=value1;>...] -en <EndpointInstanceName> -et <EndpointType> [-eargs <key1=value1;...>] -rt <ResolverType>  [-rargs <key1=value1;...>] \n");
         
         msg += String.format("<ServiceInstanceType> : minimum \n");
         msg += String.format("<EndpointType> : udp | tcp | doh | dot \n");

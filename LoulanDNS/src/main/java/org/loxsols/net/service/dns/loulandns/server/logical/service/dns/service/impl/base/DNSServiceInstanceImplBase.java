@@ -4,6 +4,7 @@ package org.loxsols.net.service.dns.loulandns.server.logical.service.dns.service
 
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.time.Duration;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -437,9 +438,10 @@ public abstract class DNSServiceInstanceImplBase implements IDNSServiceInstance
         IDNSResponseMessage responseMessage = null;
 
 
-        ZonedDateTime starDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
+        ZonedDateTime startDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
 
-        getLoulanDNSLogger().debug(String.format("DNSQuery is arrived. DNSQuery=%s", dnsQuestionMessage.toString()) );
+        // ロガーに処理時間を出力
+        // getLoulanDNSLogger().info(String.format("DNSQuery is arrived. DNSQuery=%s, starDateTime=%s", dnsQuestionMessage.toString(), LoulanDNSUtils.toDateTimeString(startDateTime) )  );
 
 
         // ドメインキャッシュが有効な場合は、キャッシュを参照する.
@@ -476,8 +478,14 @@ public abstract class DNSServiceInstanceImplBase implements IDNSServiceInstance
                     String[] options = new String[]{"", "", ""};
 
                     ZonedDateTime endDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
-                    dnsStatLogService.saveDNSServiceStatLogRecord( getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage, responseMessage, options, starDateTime, endDateTime );
+                    dnsStatLogService.saveDNSServiceStatLogRecord( getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage, responseMessage, options, startDateTime, endDateTime );
                 }
+
+
+                // ロガーに処理時間を出力
+                ZonedDateTime endDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
+                long processTime = Duration.between(startDateTime, endDateTime).toMillis();
+                getLoulanDNSLogger().info(String.format("DNSQuery is processed by DNSResponseCache hit. UserName=%s, DNSResolverInstanceName=%s, DNSQuery=%s, endDateTime=%s,  processTime(ms)=%d", getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage.toString(), LoulanDNSUtils.toDateTimeString(endDateTime), processTime ) );
 
                 return responseMessage;
             }
@@ -553,8 +561,15 @@ public abstract class DNSServiceInstanceImplBase implements IDNSServiceInstance
             String[] options = new String[]{"", "", ""};
 
             ZonedDateTime endDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
-            dnsStatLogService.saveDNSServiceStatLogRecord( getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage, responseMessage, options, starDateTime, endDateTime);
+            dnsStatLogService.saveDNSServiceStatLogRecord( getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage, responseMessage, options, startDateTime, endDateTime);
         }
+
+
+        // ロガーに処理時間を出力
+        ZonedDateTime endDateTime = LoulanDNSUtils.getCurrentZonedDateTime();
+        long processTime = Duration.between(startDateTime, endDateTime).toMillis();
+        getLoulanDNSLogger().info(String.format("DNSQuery is processed by DNSResolverInstance. UserName=%s, DNSResolverInstanceName=%s, DNSQuery=%s, endDateTime=%s,  processTime(ms)=%d", getDNSServiceUserName(), getDNSServiceInstanceName(), dnsQuestionMessage.toString(), LoulanDNSUtils.toDateTimeString(endDateTime), processTime ) );
+
 
         return responseMessage;
 

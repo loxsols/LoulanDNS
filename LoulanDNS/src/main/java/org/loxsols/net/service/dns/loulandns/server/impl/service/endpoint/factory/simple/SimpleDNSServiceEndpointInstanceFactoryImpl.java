@@ -124,10 +124,10 @@ public class SimpleDNSServiceEndpointInstanceFactoryImpl extends DNSServiceEndpo
     }
 
 
-    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String serviceInstanceName, String endpointInstanceName) throws DNSServiceCommonException
+    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String endpointInstanceName) throws DNSServiceCommonException
     {
 
-        String msg = String.format("Not Implemented Function : IDNSServiceEndpointInstanceFactory.getOrCreateDNSServiceEndpointInstance(String userName, String serviceInstanceName, String endpointInstanceName). userName=%s, serviceInstanceName=%s, endpointInstanceName=%s", userName, serviceInstanceName, endpointInstanceName );
+        String msg = String.format("Not Implemented Function : IDNSServiceEndpointInstanceFactory.getOrCreateDNSServiceEndpointInstance(String userName, String serviceInstanceName, String endpointInstanceName). userName=%s, endpointInstanceName=%s", userName, endpointInstanceName );
         DNSServiceCommonException exception = new DNSServiceCommonException(msg);
         throw exception;
 

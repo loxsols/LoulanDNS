@@ -205,17 +205,17 @@ public class DNSServiceEndpointInstanceFactoryImpl extends SimpleDNSServiceEndpo
 
 
 
-    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String serviceInstanceName, String endpointInstanceName) throws DNSServiceCommonException
+    public IDNSServiceEndpointInstance getOrCreateDNSServiceEndpointInstance(String userName, String endpointInstanceName) throws DNSServiceCommonException
     {
         IDNSServiceEndpointInstance dnsServiceEndpointInstance;
 
         DNSServiceEndpointInstanceInfo endpointInstanceInfo = 
-                    loulanDNSLogicalModelService.getDNSServiceEndpointInstanceInfo(userName, serviceInstanceName, endpointInstanceName);
+                    loulanDNSLogicalModelService.getDNSServiceEndpointInstanceInfo(userName, endpointInstanceName);
 
         if ( endpointInstanceInfo == null )
         {
-            String msg = String.format("Failed to create DNSServiceEndpointInstance, caused by DNSServiceEndpointInstance is not found. userName=%s, serviceInstanceName=%s, endpointInstanceName=%s",
-                                             userName, serviceInstanceName, endpointInstanceName );
+            String msg = String.format("Failed to create DNSServiceEndpointInstance, caused by DNSServiceEndpointInstance is not found. userName=%s, endpointInstanceName=%s",
+                                             userName, endpointInstanceName );
             DNSServiceCommonException exception = new DNSServiceCommonException(msg);
             throw exception;
         }

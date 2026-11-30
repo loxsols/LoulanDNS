@@ -544,6 +544,8 @@ public class LoulanDNSLogicalDBService
         return commonSystemLogInfoList;
     }
 
+    
+
 
     /**
      * DBから共通ログ情報のうち、指定したタグを持ち、かつ指定したプロパティ情報が紐づいたレコードのみを取得する.
@@ -560,16 +562,56 @@ public class LoulanDNSLogicalDBService
         List<CommonSystemLog> commonSystemLogList = loulanDNSDBService.getCommonSystemLogListByTagAndProperty(tag, propertyKey, propertyValue);
         List<CommonSystemLogInfo> tmpInfoList = toCommonSystemLogInfoList(commonSystemLogList);
 
+        // -------
         // プロパティ情報も含めた論理クラスとして完成されるために再度DBからデータを取得しなおす.
-        List<CommonSystemLogInfo> commonSystemLogInfoList = new ArrayList<CommonSystemLogInfo>();
+        List<Long> commonSystemLogIDList = new ArrayList<Long>();
         for(CommonSystemLogInfo tmpInfo : tmpInfoList)
         {
-            CommonSystemLogInfo info = getCommonSystemLogInfoByID( tmpInfo.getCommonSystemLogID() );
-            commonSystemLogInfoList.add(info);
+            commonSystemLogIDList.add( tmpInfo.getCommonSystemLogID() );
         }
+        // ----- 性能向上のため、IN句で一致させ一括取得する.
+        List<CommonSystemLogInfo> commonSystemLogInfoList = getCommonSystemLogInfoByIDList( commonSystemLogIDList );
+
 
         return commonSystemLogInfoList;
     }
+
+
+    /**
+     * DBから共通ログ情報のうち、指定したタグを持ち、かつ指定したプロパティ情報が紐づいたレコードのみを取得する.
+     * ただし、共通ログ情報レコードの、指定した下限時刻以降、かつ指定した上限時刻以内を、指定した件数を上限として取得する.
+     * 
+     * @param tag
+     * @param propertyKey
+     * @param propertyValue
+     * @param fromDateTime
+     * @param untilDateTime
+     * @param maxSize
+     * @return
+     * @throws LoulanDNSSystemServiceException
+     */
+    @Transactional(readOnly = true)
+    public List<CommonSystemLogInfo> getCommonSystemLogInfoListByTagAndProperty(String tag, String propertyKey, String propertyValue, ZonedDateTime fromDateTime, ZonedDateTime untilDateTime, int maxSize) throws LoulanDNSSystemServiceException
+    {
+        List<CommonSystemLog> commonSystemLogList = loulanDNSDBService.getCommonSystemLogListByTagAndProperty(tag, propertyKey, propertyValue, fromDateTime, untilDateTime, maxSize);
+        List<CommonSystemLogInfo> tmpInfoList = toCommonSystemLogInfoList(commonSystemLogList);
+
+        // -------
+        // プロパティ情報も含めた論理クラスとして完成されるために再度DBからデータを取得しなおす.
+        List<Long> commonSystemLogIDList = new ArrayList<Long>();
+        for(CommonSystemLogInfo tmpInfo : tmpInfoList)
+        {
+            commonSystemLogIDList.add( tmpInfo.getCommonSystemLogID() );
+        }
+        // ----- 性能向上のため、IN句で一致させ一括取得する.
+        List<CommonSystemLogInfo> commonSystemLogInfoList = getCommonSystemLogInfoByIDList( commonSystemLogIDList );
+
+
+
+        return commonSystemLogInfoList;
+    }
+
+
 
 
     @Transactional(readOnly = true)
